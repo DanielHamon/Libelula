@@ -87,7 +87,7 @@ export default function Activar() {
   const [profileRol, setProfileRol] = useState('estudiante')
   const [codigo, setCodigo] = useState('')
   const [tokenData, setTokenData] = useState(null)
-  const [fase, setFase] = useState('codigo') // 'codigo' | 'registro' | 'confirmar' | 'exito'
+  const [fase, setFase] = useState('codigo') // 'codigo' | 'registro' | 'correo' | 'confirmar' | 'exito'
   const [form, setForm] = useState({ nombre: '', email: '', password: '' })
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
@@ -244,7 +244,17 @@ export default function Activar() {
         return
       }
 
-      await supabase.from('profiles').update({ nombre: form.nombre }).eq('id', data.user.id)
+      if (!data?.user) {
+        setError('Ocurrió un error. Intenta de nuevo.')
+        return
+      }
+
+      if (!data.session) {
+        setForm({ nombre: '', email: '', password: '' })
+        setCodigo('')
+        setFase('correo')
+        return
+      }
 
       const codigoLimpio = codigo.trim().toUpperCase()
       const validacion = await verificarToken(codigoLimpio)
@@ -295,6 +305,14 @@ export default function Activar() {
   )
 
   const leftPanel = () => {
+    if (fase === 'correo') return (
+      <LeftPanel
+        bg={`linear-gradient(135deg, ${C.success}, #059669)`}
+        icon="✉️"
+        title="Revisa tu correo"
+        subtitle="Confirma tu cuenta antes de activar el libro. Tu código todavía no se ha utilizado."
+      />
+    )
     if (fase === 'exito') return (
       <LeftPanel
         bg={`linear-gradient(135deg, ${C.success}, #059669)`}
@@ -336,6 +354,20 @@ export default function Activar() {
   }
 
   const rightContent = () => {
+    if (fase === 'correo') return (
+      <div style={{ textAlign: 'center' }}>
+        {isMobile && <div style={{ fontSize: 64, marginBottom: 12 }}>✉️</div>}
+        <h2 style={{ fontSize: 26, fontWeight: 800, color: C.text, marginBottom: 12 }}>
+          ¡Revisa tu correo electrónico!
+        </h2>
+        <p style={{ color: C.textLight, fontSize: 15, marginBottom: 28, lineHeight: 1.6 }}>
+          Hemos enviado un enlace para confirmar tu cuenta. Después de verificar tu correo,
+          inicia sesión y vuelve a introducir tu código para activar el libro.
+          Tu código todavía no ha sido utilizado.
+        </p>
+        <Btn type="button" onClick={() => navigate('/login')}>Ir a iniciar sesión</Btn>
+      </div>
+    )
     if (fase === 'exito') {
       const esDocente = tokenData?.tipo === 'docente'
       return (
@@ -414,7 +446,7 @@ export default function Activar() {
           <InputField label="Contraseña" type="password" placeholder="Mínimo 6 caracteres"
             value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} icon="🔒" />
           {error && <p style={{ fontSize: 14, color: C.danger, marginBottom: 12, fontWeight: 600, textAlign: 'center' }}>{error}</p>}
-          <Btn disabled={cargando}>{cargando ? '⏳ Creando cuenta...' : 'Crear cuenta y activar'}</Btn>
+          <Btn disabled={cargando}>{cargando ? '⏳ Creando cuenta...' : 'Crear cuenta y continuar'}</Btn>
         </form>
         <p style={{ fontSize: 14, color: C.textLight, textAlign: 'center', marginTop: 8, marginBottom: 8 }}>
           ¿Ya tienes cuenta?{' '}
