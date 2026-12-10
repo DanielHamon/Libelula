@@ -88,7 +88,7 @@ export default function StoragePicker({ folder, accept, title, onSelect, onClose
             </>
           ) : (
             <span style={{ fontSize: 12, color: C.textLight }}>
-              Solo el superadministrador puede subir archivos.
+              Solo el superadministrador con MFA verificado puede subir archivos.
             </span>
           )}
           {error && <span style={{ fontSize: 12, color: C.danger }}>{error}</span>}
