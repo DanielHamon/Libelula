@@ -439,9 +439,16 @@ export async function deleteLibroArchivo(path) {
   const { data: isSuperadmin, error: superadminError } = await supabase.rpc('es_superadministrador')
   if (superadminError) throw superadminError
   if (!isSuperadmin) throw new Error('Solo el superadministrador puede eliminar archivos')
+  const columna = path.startsWith('pdfs/') ? 'pdf_url' : 'portada_url'
+  const { data: librosEnUso, error: librosError } = await supabase
+    .from('libros').select('titulo').eq(columna, path).limit(1)
+  if (librosError) throw librosError
+  if (librosEnUso?.length) {
+    throw new Error(`El archivo está asociado a «${librosEnUso[0].titulo}». Cambia el archivo del libro antes de eliminarlo.`)
+  }
   const { data, error } = await supabase.storage.from('libros').remove([path])
   if (error) throw error
-  if (!data?.length) throw new Error('No se pudo eliminar el archivo')
+  if (!data?.length) throw new Error('Storage no eliminó el archivo. Comprueba que exista y que tu sesión MFA siga activa.')
 }
 
 export async function listStorageFiles(kind) {

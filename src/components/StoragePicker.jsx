@@ -61,9 +61,7 @@ export default function StoragePicker({ folder, accept, title, onSelect, onClose
       await loadFiles()
       setSuccess(`"${file.name}" se eliminó correctamente.`)
     } catch (err) {
-      setError(err.message.includes('StorageApiError')
-        ? 'No se puede eliminar el archivo porque está en uso.'
-        : err.message)
+      setError(err.message)
     } finally {
       setDeleting(false)
     }
