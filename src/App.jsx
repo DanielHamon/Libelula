@@ -9,6 +9,7 @@ import DocenteLayout from './components/DocenteLayout'
 
 const Activar = lazy(() => import('./pages/Activar'))
 const Login = lazy(() => import('./pages/Login'))
+const RestablecerContrasena = lazy(() => import('./pages/RestablecerContrasena'))
 const Inicio = lazy(() => import('./pages/Inicio'))
 const Libro = lazy(() => import('./pages/Libro'))
 const Unidad = lazy(() => import('./pages/Unidad'))
@@ -34,6 +35,7 @@ function AppRoutes() {
           <Routes>
             <Route path="/activar" element={<Activar />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
             <Route path="/seguridad/mfa" element={<SeguridadMFA />} />
             <Route path="/inicio" element={<RutaProtegida><Inicio /></RutaProtegida>} />
             <Route path="/libro/:libroId" element={<RutaProtegida><Libro /></RutaProtegida>} />
