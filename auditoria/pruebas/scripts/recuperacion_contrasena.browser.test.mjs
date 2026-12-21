@@ -23,7 +23,12 @@ const api = createServer(async (req, res) => {
     requests.update++
     const parts = []
     for await (const part of req) parts.push(part)
-    assert.equal(JSON.parse(Buffer.concat(parts).toString()).password, 'new-synthetic-password')
+    const password = JSON.parse(Buffer.concat(parts).toString()).password
+    if (password === 'old-synthetic-password') {
+      res.statusCode = 422
+      return res.end(JSON.stringify({ error_code: 'same_password', msg: 'New password should be different from the old password.' }))
+    }
+    assert.equal(password, 'new-synthetic-password')
     return res.end(JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', email: 'test@example.test', aud: 'authenticated' }))
   }
   if (req.url === '/auth/v1/user' && req.method === 'GET') {
@@ -117,13 +122,27 @@ try {
   await send('Page.navigate', { url: `${redirect}#access_token=synthetic-session&refresh_token=synthetic-refresh&token_type=bearer&expires_in=3600&type=recovery` })
   await poll(() => evaluate('document.querySelector("#nueva-contrasena") !== null'))
   assert.equal(requests.user, 1)
+  assert(await evaluate('document.body.innerText.includes("más de 8 caracteres")'))
+  assert(await fill('#nueva-contrasena', 'short123'))
+  assert(await fill('#confirmar-contrasena', 'short123'))
+  await evaluate('document.querySelector("form button[type=submit]").click()')
+  assert.equal(requests.update, 0)
+  assert(await fill('#nueva-contrasena', 'old-synthetic-password'))
+  assert(await fill('#confirmar-contrasena', 'old-synthetic-password'))
+  await evaluate('document.querySelector("form button[type=submit]").click()')
+  await poll(() => evaluate('document.body.innerText.includes("No puedes volver a utilizar tu contraseña actual")'))
+  assert.equal(requests.update, 1)
+  assert(await evaluate('location.pathname === "/restablecer-contrasena"'))
   assert(await fill('#nueva-contrasena', 'new-synthetic-password'))
   assert(await fill('#confirmar-contrasena', 'new-synthetic-password'))
   await evaluate('document.querySelector("form button[type=submit]").click()')
-  await poll(() => evaluate('document.body.innerText.includes("Contraseña actualizada")'))
-  assert.equal(requests.update, 1)
+  await poll(() => evaluate('document.body.innerText.includes("Tu contraseña se cambió correctamente")'))
+  assert.equal(requests.update, 2)
+  assert(await evaluate('location.pathname === "/restablecer-contrasena"'))
   assert.equal(await evaluate(`localStorage.getItem(${JSON.stringify(storageKey)})`), null)
-  console.log('PASS navegador: redirección, enlace inválido, token_hash con gesto humano, callback recovery y cierre de sesión')
+  await evaluate('[...document.querySelectorAll("a")].find(a=>a.textContent.includes("Iniciar sesión"))?.click()')
+  await poll(() => evaluate('location.pathname === "/login"'))
+  console.log('PASS navegador: recuperación, requisitos, rechazo de clave actual, confirmación antes de login y cierre de sesión')
   ws.close()
 } finally {
   chrome.kill('SIGTERM')
