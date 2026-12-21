@@ -231,7 +231,10 @@ export default function Activar() {
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: form.email,
         password: form.password,
-        options: { data: { nombre: form.nombre } },
+        options: {
+          data: { nombre: form.nombre },
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
       })
       if (signUpError) {
         if (signUpError.message.includes('already registered') || signUpError.message.includes('already been registered')) {

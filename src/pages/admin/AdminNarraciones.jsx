@@ -96,7 +96,9 @@ export default function AdminNarraciones() {
     } catch (e) {
       setError(e.message === 'narracion_publicada_incompleta'
         ? 'La versión publicada no es válida para habilitar el reproductor. Crea un borrador, revisa el PDF y clasifica todas sus páginas antes de publicar una nueva versión.'
-        : e.message)
+        : e.message === 'version_incompleta_o_pdf_cambiado'
+          ? 'No se puede publicar: todas las páginas deben tener MP3 o estar marcadas «Sin narración», debe existir al menos un MP3 listo y el PDF no debe haber cambiado.'
+          : e.message)
     }
     finally { setOcupado('') }
   }
@@ -111,12 +113,12 @@ export default function AdminNarraciones() {
 
   async function cambiarPagina(pagina, estado) {
     if (!borrador) return
-    if (estado === 'pending' && !window.confirm(`¿Eliminar el MP3 de ${nombrePaginaLibro(pagina, totalPdf)} del borrador?`)) return
+    if (estado === 'pending' && !window.confirm(`¿Eliminar el MP3 de ${nombrePaginaLibro(pagina, totalPdf)}? La página quedará pendiente: carga otro MP3 o márcala «Sin narración» antes de publicar.`)) return
     await ejecutar(`pagina-${pagina}`, async () => {
       await cambiarPaginaNarracion(borrador.id, pagina, estado)
       return estado === 'skipped'
         ? `${nombrePaginaLibro(pagina, totalPdf)} marcada sin narración.`
-        : `MP3 retirado de ${nombrePaginaLibro(pagina, totalPdf)} del borrador.`
+        : `MP3 retirado de ${nombrePaginaLibro(pagina, totalPdf)}. La página quedó pendiente: carga otro MP3 o márcala «Sin narración».`
     })
   }
 
@@ -213,8 +215,10 @@ export default function AdminNarraciones() {
                     onClick={() => ejecutar('validar', async () => await validarVersionNarracion(borrador.id)
                       ? 'Versión válida para publicar.' : pendientesBorrador.length
                         ? `Faltan ${pendientesBorrador.length} páginas por clasificar: ${resumenPendientes}${pendientesBorrador.length > 8 ? '…' : ''}. Revisa todas las páginas de la lista.`
+                        : audiosListos === 0
+                          ? 'La versión necesita al menos un MP3 listo. Carga un audio antes de publicar.'
                         : 'La versión no pasó la validación. Comprueba que el PDF no haya cambiado y que los MP3 estén disponibles.')}>Validar borrador</button>}
-                  {borrador && <button type="button" disabled={busy || pendientesBorrador.length > 0} style={btnOutline(C.primary, 'sm')}
+                  {borrador && <button type="button" disabled={busy || pendientesBorrador.length > 0 || audiosListos === 0} style={btnOutline(C.primary, 'sm')}
                     onClick={() => ejecutar('publicar', async () => { await publicarVersionNarracion(borrador.id); return 'Versión publicada. El estado del reproductor no cambió.' })}>Publicar versión</button>}
                   {borrador && <button type="button" disabled={busy} style={btnOutline(C.danger, 'sm')}
                     onClick={() => {

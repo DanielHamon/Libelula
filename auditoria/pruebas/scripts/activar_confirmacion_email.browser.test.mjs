@@ -7,6 +7,7 @@ import { join } from 'node:path'
 
 const repo = join(import.meta.dirname, '../../..')
 const counts = { prevalidate: 0, signup: 0, verify: 0, activate: 0 }
+let signupRedirect = ''
 const api = createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || 'authorization, apikey, content-type, x-client-info')
@@ -16,6 +17,7 @@ const api = createServer(async (req, res) => {
   if (req.url === '/functions/v1/prevalidar-token') { counts.prevalidate++; return res.end('{"valido":true}') }
   if (req.url.startsWith('/auth/v1/signup')) {
     counts.signup++
+    signupRedirect = new URL(req.url, 'http://127.0.0.1').searchParams.get('redirect_to')
     return res.end(JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', email: 'fixture@example.test', identities: [], confirmation_sent_at: new Date().toISOString(), app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: { nombre: 'Estudiante de prueba' }, aud: 'authenticated', created_at: new Date().toISOString() }))
   }
   if (req.url === '/auth/v1/user') return res.end(JSON.stringify({ id: '00000000-0000-4000-8000-000000000002', email: 'existing@example.test', aud: 'authenticated', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: { nombre: 'Estudiante existente' }, created_at: new Date().toISOString() }))
@@ -74,6 +76,7 @@ try {
   assert.match(body,/Tu código todavía no ha sido utilizado/)
   assert.doesNotMatch(body,/No se pudo verificar el código/)
   assert.deepEqual(counts,{prevalidate:1,signup:1,verify:0,activate:0})
+  assert.equal(signupRedirect, 'http://127.0.0.1:5179/login')
   assert(requestedUrls.filter(url => /\/(auth|rest|functions)\/v1\//.test(url)).every(url => new URL(url).hostname === '127.0.0.1'))
   assert(!requestedUrls.some(url => url.includes('.supabase.co')))
   console.log('PASS navegador: prevalidación, registro sin sesión y pantalla de correo; sin RPC protegidas')

@@ -95,10 +95,12 @@ export default function Login() {
   async function handleReset(e) {
     e.preventDefault(); setError(''); setCargando(true)
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(form.email)
-      if (resetError) { setError('No se encontró una cuenta con ese correo.'); return }
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(form.email, {
+        redirectTo: `${window.location.origin}/restablecer-contrasena`,
+      })
+      if (resetError) { setError('No se pudo enviar el enlace. Intenta de nuevo.'); return }
       setResetEnviado(true)
-    } catch { setError('No se encontró una cuenta con ese correo.') }
+    } catch { setError('No se pudo enviar el enlace. Intenta de nuevo.') }
     finally { setCargando(false) }
   }
 
@@ -177,6 +179,7 @@ export default function Login() {
       {formWrap(
         <>
           <h2 style={{ fontSize: 28, fontWeight: 800, color: C.text, marginBottom: 8 }}>Iniciar sesión</h2>
+          {searchParams.get('contrasena_actualizada') === '1' && <p role="status" style={{ color: '#15803d', fontSize: 14, marginBottom: 16 }}>Contraseña actualizada. Inicia sesión con la nueva contraseña.</p>}
           <p style={{ fontSize: 14, color: C.textLight, marginBottom: 28 }}>Ingresa tus datos para acceder a tu contenido</p>
           <form onSubmit={handleLogin}>
             <InputField label="Correo electrónico" type="email" placeholder="tu@correo.com" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} icon="✉️" />
