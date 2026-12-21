@@ -1,16 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
+function leerEnlacePendiente() {
+  const parametros = new URLSearchParams(window.location.search)
+  const fragmento = new URLSearchParams(window.location.hash.slice(1))
+  return {
+    tokenHash: parametros.get('token_hash') || fragmento.get('token_hash'),
+    tipo: parametros.get('type') || fragmento.get('type'),
+    tokenEnFragmento: fragmento.has('token_hash'),
+  }
+}
+
 export default function RestablecerContrasena() {
   const navigate = useNavigate()
-  const [estado, setEstado] = useState('comprobando')
+  const [enlace] = useState(leerEnlacePendiente)
+  const [estado, setEstado] = useState(() => enlace.tokenHash ? enlace.tipo === 'recovery' ? 'pendiente' : 'invalido' : 'comprobando')
   const [contrasena, setContrasena] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState('')
+  const tokenPendiente = useRef(enlace.tokenHash)
 
   useEffect(() => {
     let activo = true
+    if (enlace.tokenHash) {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('token_hash')
+      url.searchParams.delete('type')
+      if (enlace.tokenEnFragmento) url.hash = ''
+      window.history.replaceState(window.history.state, '', url)
+      return () => { activo = false }
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((evento, sesion) => {
       if (activo && sesion && (evento === 'PASSWORD_RECOVERY' || evento === 'SIGNED_IN' || evento === 'INITIAL_SESSION')) {
         setEstado('listo')
@@ -23,7 +43,20 @@ export default function RestablecerContrasena() {
       if (activo) setEstado(actual => actual === 'listo' ? actual : 'invalido')
     })
     return () => { activo = false; subscription.unsubscribe() }
-  }, [])
+  }, [enlace.tokenHash, enlace.tokenEnFragmento])
+
+  async function verificarEnlace() {
+    const tokenHash = tokenPendiente.current
+    if (!tokenHash) return
+    tokenPendiente.current = null
+    setEstado('comprobando')
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
+      setEstado(!verifyError && data.session ? 'listo' : 'invalido')
+    } catch {
+      setEstado('invalido')
+    }
+  }
 
   async function guardar(e) {
     e.preventDefault()
@@ -54,6 +87,10 @@ export default function RestablecerContrasena() {
     <section style={{ width: '100%', maxWidth: 420, background: '#fff', borderRadius: 18, padding: 32, boxShadow: '0 12px 36px #1f29371a' }}>
       <h1 style={{ marginTop: 0, fontSize: 26, color: '#1f2937' }}>Restablecer contraseña</h1>
       {estado === 'comprobando' && <p role="status">Verificando el enlace…</p>}
+      {estado === 'pendiente' && <>
+        <p>Confirma que quieres restablecer la contraseña de tu cuenta.</p>
+        <button type="button" onClick={verificarEnlace}>Continuar con el restablecimiento</button>
+      </>}
       {estado === 'invalido' && <>
         <p role="alert">El enlace venció o no es válido. Solicita uno nuevo desde el inicio de sesión.</p>
         <Link to="/login">Volver al inicio de sesión</Link>
