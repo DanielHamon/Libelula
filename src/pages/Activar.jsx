@@ -233,7 +233,7 @@ export default function Activar() {
         password: form.password,
         options: {
           data: { nombre: form.nombre },
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: `${window.location.origin}/confirmar-cuenta?registro=1`,
         },
       })
       if (signUpError) {
