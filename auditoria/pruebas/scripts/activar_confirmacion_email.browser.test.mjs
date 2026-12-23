@@ -17,6 +17,12 @@ const api = createServer(async (req, res) => {
   if (req.url === '/functions/v1/prevalidar-token') { counts.prevalidate++; return res.end('{"valido":true}') }
   if (req.url.startsWith('/auth/v1/signup')) {
     counts.signup++
+    const body=[]
+    for await (const part of req) body.push(part)
+    if (JSON.parse(Buffer.concat(body).toString()).email === 'limited@example.test') {
+      res.statusCode = 429
+      return res.end('{"code":"over_email_send_rate_limit","message":"email rate limit exceeded"}')
+    }
     signupRedirect = new URL(req.url, 'http://127.0.0.1').searchParams.get('redirect_to')
     return res.end(JSON.stringify({ id: '00000000-0000-4000-8000-000000000001', email: 'fixture@example.test', identities: [], confirmation_sent_at: new Date().toISOString(), app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: { nombre: 'Estudiante de prueba' }, aud: 'authenticated', created_at: new Date().toISOString() }))
   }
@@ -68,8 +74,13 @@ try {
   assert(await evaluate('(()=>{let b=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Continuar"));b.click();return true})()'))
   await poll(()=>evaluate('document.body.innerText.includes("Crear cuenta")'))
   assert(await fill('input[placeholder="Ej: María García"]','Estudiante de prueba'))
-  assert(await fill('input[type="email"]','fixture@example.test'))
+  assert(await fill('input[type="email"]','limited@example.test'))
   assert(await fill('input[type="password"]','synthetic-password'))
+  await evaluate('(()=>{let b=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Crear cuenta y continuar"));b.click();return true})()')
+  await poll(()=>evaluate('document.body.innerText.includes("Se alcanzó un límite temporal de registro o envío de correos")'))
+  assert.equal(counts.verify,0)
+  assert.equal(counts.activate,0)
+  assert(await fill('input[type="email"]','fixture@example.test'))
   await evaluate('(()=>{let b=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Crear cuenta y continuar"));b.click();return true})()')
   await poll(()=>evaluate('document.body.innerText.includes("Revisa tu correo electrónico")'))
   const body=await evaluate('document.body.innerText')
@@ -78,7 +89,7 @@ try {
   assert.doesNotMatch(body,/Hemos enviado un enlace/)
   assert.doesNotMatch(body,/No se pudo verificar el código/)
   assert(await evaluate('[...document.querySelectorAll("button")].some(b=>b.textContent.includes("Iniciar sesión"))'))
-  assert.deepEqual(counts,{prevalidate:1,signup:1,verify:0,activate:0})
+  assert.deepEqual(counts,{prevalidate:1,signup:2,verify:0,activate:0})
   assert.equal(signupRedirect, 'http://127.0.0.1:5179/confirmar-cuenta?registro=1')
   assert(requestedUrls.filter(url => /\/(auth|rest|functions)\/v1\//.test(url)).every(url => new URL(url).hostname === '127.0.0.1'))
   assert(!requestedUrls.some(url => url.includes('.supabase.co')))
@@ -111,7 +122,7 @@ try {
   await poll(()=>evaluate('document.body.innerText.includes("Confirmar activación")'))
   await evaluate('(()=>{let b=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Activar libro"));b.click()})()')
   await poll(()=>evaluate('document.body.innerText.includes("¡Libro activado!")'))
-  assert.deepEqual(counts,{prevalidate:1,signup:1,verify:2,activate:1})
+  assert.deepEqual(counts,{prevalidate:1,signup:2,verify:2,activate:1})
   console.log('PASS navegador: estudiante existente rechaza código inválido y activa código válido')
   ws.close()
 } finally {

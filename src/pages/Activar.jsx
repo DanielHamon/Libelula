@@ -237,7 +237,9 @@ export default function Activar() {
         },
       })
       if (signUpError) {
-        if (signUpError.message.includes('already registered') || signUpError.message.includes('already been registered')) {
+        if (signUpError.status === 429) {
+          setError('Se alcanzó un límite temporal de registro o envío de correos. Espera e inténtalo de nuevo más tarde.')
+        } else if (signUpError.message.includes('already registered') || signUpError.message.includes('already been registered')) {
           setError('Este correo ya tiene una cuenta. Inicia sesión en su lugar.')
         } else if (signUpError.message.toLowerCase().includes('password')) {
           setError('La contraseña debe tener al menos 6 caracteres.')
