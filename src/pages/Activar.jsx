@@ -233,11 +233,13 @@ export default function Activar() {
         password: form.password,
         options: {
           data: { nombre: form.nombre },
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: `${window.location.origin}/confirmar-cuenta?registro=1`,
         },
       })
       if (signUpError) {
-        if (signUpError.message.includes('already registered') || signUpError.message.includes('already been registered')) {
+        if (signUpError.status === 429) {
+          setError('Se alcanzó un límite temporal de registro o envío de correos. Espera e inténtalo de nuevo más tarde.')
+        } else if (signUpError.message.includes('already registered') || signUpError.message.includes('already been registered')) {
           setError('Este correo ya tiene una cuenta. Inicia sesión en su lugar.')
         } else if (signUpError.message.toLowerCase().includes('password')) {
           setError('La contraseña debe tener al menos 6 caracteres.')
@@ -313,7 +315,7 @@ export default function Activar() {
         bg={`linear-gradient(135deg, ${C.success}, #059669)`}
         icon="✉️"
         title="Revisa tu correo"
-        subtitle="Confirma tu cuenta antes de activar el libro. Tu código todavía no se ha utilizado."
+        subtitle="Si recibes un enlace, confirma tu cuenta antes de activar el libro. Tu código todavía no se ha utilizado."
       />
     )
     if (fase === 'exito') return (
@@ -361,14 +363,16 @@ export default function Activar() {
       <div style={{ textAlign: 'center' }}>
         {isMobile && <div style={{ fontSize: 64, marginBottom: 12 }}>✉️</div>}
         <h2 style={{ fontSize: 26, fontWeight: 800, color: C.text, marginBottom: 12 }}>
-          ¡Revisa tu correo electrónico!
+          Revisa tu correo electrónico
         </h2>
         <p style={{ color: C.textLight, fontSize: 15, marginBottom: 28, lineHeight: 1.6 }}>
-          Hemos enviado un enlace para confirmar tu cuenta. Después de verificar tu correo,
-          inicia sesión y vuelve a introducir tu código para activar el libro.
-          Tu código todavía no ha sido utilizado.
+          Si es posible crear una cuenta con este correo, recibirás un enlace de confirmación.
+          Si ya tienes una cuenta, inicia sesión o recupera tu contraseña. Para registrar otra
+          cuenta, usa un correo diferente. Después de confirmar tu correo, inicia sesión y
+          vuelve a introducir tu código para activar el libro. Tu código todavía no ha sido utilizado.
         </p>
-        <Btn type="button" onClick={() => navigate('/login')}>Ir a iniciar sesión</Btn>
+        <Btn type="button" onClick={() => navigate('/login')}>Iniciar sesión</Btn>
+        <OutlineBtn onClick={() => navigate('/login?recuperar=1')}>Recuperar contraseña</OutlineBtn>
       </div>
     )
     if (fase === 'exito') {
