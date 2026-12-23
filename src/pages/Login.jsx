@@ -56,7 +56,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
-  const [modoReset, setModoReset] = useState(false)
+  const [modoReset, setModoReset] = useState(() => searchParams.get('recuperar') === '1')
   const [resetEnviado, setResetEnviado] = useState(false)
 
   async function handleLogin(e) {
